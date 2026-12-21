@@ -2,6 +2,9 @@ type TLang = "en" | "pt";
 
 const messages = {
   en: {
+    muteLifted: "A moderator lifted your server mute. Your mic is still off.",
+    enableMic: "Turn on mic",
+    micUnavailable: "Use the call controls to turn on your mic.",
     mute: "Mute (server)",
     unmute: "Unmute (server)",
     disconnect: "Disconnect from call",
@@ -21,6 +24,9 @@ const messages = {
     argUser: "The person's name",
   },
   pt: {
+    muteLifted: "Um moderador tirou seu mute. Seu microfone continua desligado.",
+    enableMic: "Ligar microfone",
+    micUnavailable: "Use os controles da call para ligar o microfone.",
     mute: "Mutar (servidor)",
     unmute: "Desmutar (servidor)",
     disconnect: "Desconectar da call",

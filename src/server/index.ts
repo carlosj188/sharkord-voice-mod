@@ -63,12 +63,21 @@ const resolveUser = async (ctx: TContext, msg: TMessages, query: string) => {
   throw new Error(msg.notFound(query));
 };
 
-const onLoad = async (ctx: TContext) => {
-  // Server mute also turns on the user's own micMuted, and lifting it does not
-  // turn it off. We remember who had their mic on, and on unmute tell their
-  // client to switch it back on.
-  const micWasOn = new Set<number>();
+// SDK validators run before the handlers. Sharkord logs the reason and
+// returns its own invalid-input error to the caller.
+const readId = (value: unknown) => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+    throw new Error("Expected a positive integer ID");
+  }
+  return value;
+};
 
+const readPayload = (payload: unknown) => {
+  if (!payload || typeof payload !== "object") throw new Error("Missing payload");
+  return payload as Record<string, unknown>;
+};
+
+const onLoad = async (ctx: TContext) => {
   const disconnect = async (invoker: TInvoker, userId: number) => {
     const msg = t(invoker.locale);
     if (userId === invoker.userId) throw new Error(msg.selfDisconnect);
@@ -81,20 +90,7 @@ const onLoad = async (ctx: TContext) => {
     const msg = t(invoker.locale);
     if (userId === invoker.userId) throw new Error(msg.selfMute);
 
-    if (muted) {
-      const where = await findVoiceUser(ctx, userId);
-      const state =
-        where &&
-        ctx.voice.getState(where.channelId).users.find((u) => u.userId === userId)
-          ?.state;
-      if (state && !state.micMuted && !state.serverMuted) micWasOn.add(userId);
-    }
-
     await ctx.voice.setServerMute(userId, muted);
-
-    if (!muted && micWasOn.delete(userId)) {
-      ctx.push.toUser(userId, { type: "restore-mic" });
-    }
 
     ctx.logger.log(
       `User ${invoker.userId} ${muted ? "muted" : "unmuted"} user ${userId} (server)`,
@@ -103,14 +99,22 @@ const onLoad = async (ctx: TContext) => {
 
   ctx.actions.register({
     name: "voiceState",
-    requires: PERMISSION,
+    requiresNativePermission: PERMISSION,
+    validate: (payload) => {
+      const { userId, channelId } = readPayload(payload);
+      return {
+        userId: readId(userId),
+        channelId: channelId === undefined ? undefined : readId(channelId),
+      };
+    },
     executes: (_invoker, payload) =>
       findVoiceUser(ctx, payload.userId, payload.channelId),
   });
 
   ctx.actions.register({
     name: "disconnectUser",
-    requires: PERMISSION,
+    requiresNativePermission: PERMISSION,
+    validate: (payload) => ({ userId: readId(readPayload(payload).userId) }),
     executes: async (invoker, payload) => {
       await disconnect(invoker, payload.userId);
       return true;
@@ -119,9 +123,14 @@ const onLoad = async (ctx: TContext) => {
 
   ctx.actions.register({
     name: "setMute",
-    requires: PERMISSION,
+    requiresNativePermission: PERMISSION,
+    validate: (payload) => {
+      const { userId, muted } = readPayload(payload);
+      if (typeof muted !== "boolean") throw new Error("Expected a boolean mute state");
+      return { userId: readId(userId), muted };
+    },
     executes: async (invoker, payload) => {
-      await setMute(invoker, payload.userId, !!payload.muted);
+      await setMute(invoker, payload.userId, payload.muted);
       return true;
     },
   });
@@ -146,7 +155,7 @@ const onLoad = async (ctx: TContext) => {
         name,
         description,
         args: [{ name: "user", description: msg.argUser, type: "string", required: true }],
-        requires: PERMISSION,
+        requiresNativePermission: PERMISSION,
         ephemeral: true,
         executes: async (invoker, args) => {
           const reply = t(invoker.locale);
@@ -168,11 +177,10 @@ const onLoad = async (ctx: TContext) => {
     }
   }
 
-  // components only render for users who hold the permission. The client
-  // bundle still loads for everyone, which is what lets restore-mic reach a
-  // muted user who cannot moderate.
+  // The optional Background prompt only controls the user's own mic.
+  // All moderation surfaces still require MOVE_MEMBERS.
   ctx.ui.enable({
-    [PluginSlot.VOICE_USER_ROW]: PERMISSION,
+    [PluginSlot.VOICE_PARTICIPANT_CONTEXT_MENU]: PERMISSION,
     [PluginSlot.VOICE_USER_CARD]: PERMISSION,
     [PluginSlot.USER_POPOVER]: PERMISSION,
   });

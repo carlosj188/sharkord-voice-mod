@@ -1,4 +1,11 @@
 {
+  "include": [
+    "src",
+    "scripts",
+    "build.ts",
+    "publish.ts",
+    ".repos/sharkord/apps/server/src/declarations.d.ts"
+  ],
   "compilerOptions": {
     // Environment setup & latest features
     "lib": ["ESNext", "DOM", "DOM.Iterable"],

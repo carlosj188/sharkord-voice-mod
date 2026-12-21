@@ -2,7 +2,7 @@ import { useStoreSelector } from "@sharkord/plugin-sdk/client";
 import { memo, useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { TVoiceTarget } from "../types";
 import { callAction, errorText } from "./call-action";
-import { msg } from "./lang";
+import { useMessages } from "./lang";
 
 const buttonStyle: CSSProperties = {
   background: "transparent",
@@ -18,6 +18,7 @@ const buttonStyle: CSSProperties = {
  * floating menu would count as a click outside and close it.
  */
 const PopoverButtons = memo(({ userId }: { userId: number }) => {
+  const msg = useMessages();
   const ownUserId = useStoreSelector((state) => state.ownUserId);
   const [target, setTarget] = useState<TVoiceTarget | null>(null);
   const [busy, setBusy] = useState(false);
