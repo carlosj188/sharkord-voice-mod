@@ -24,8 +24,6 @@ type TPlugin = {
     mutar: { args: TUserArgs; response: string };
     desmutar: { args: TUserArgs; response: string };
   };
-  /** tells a user who was server-unmuted to turn their own mic back on */
-  push: { type: "restore-mic" };
 };
 
 export type { TPlugin, TUserArgs, TVoiceTarget };
