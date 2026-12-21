@@ -14,8 +14,9 @@ channel**, and under the host's own volume slider you get:
 - **📵 Disconnect from call**: they leave the voice channel and stay on the
   server.
 
-When a moderator lifts the mute, the person's mic comes back on by itself if it
-was on before the mute (Sharkord leaves them muted otherwise).
+Lifting the server mute leaves the local microphone off. If it was on before
+the mute in this call, the participant can turn it back on with a button in a
+notification. The usual microphone controls work without the notification.
 
 The same actions are also on the user card of the call screen (right-click), as
 icons in the avatar popover, and as slash commands:
@@ -32,29 +33,24 @@ English for everything else.
 
 ## Permissions
 
-Everything requires **Move members** (`MOVE_MEMBERS`), the permission Sharkord
-already uses for dragging people between voice channels. The server checks it on
-every action and command; users without it never see the menu items.
+Moderators need **Use plugins** (`USE_PLUGINS`) and **Move members**
+(`MOVE_MEMBERS`). Sharkord checks these permissions on every action and command.
+Moderators cannot disconnect or server-mute themselves.
 
-The menu items are plugin UI components. After enabling the plugin, open its
-**Permissions** tab and turn on the three components (voice user row, voice user
-card, user popover) for the roles that should moderate voice.
+After upgrading to SDK v3, enable the plugin and check its **Permissions** tab.
+Allow **Voice participant context menu**, **Voice user card** and **User popover**
+for moderator roles. The sidebar now uses the native participant menu in place
+of the old **Voice user row** component.
 
-Nobody can disconnect or server-mute themselves with it.
+The optional **Background** component lets participants with **Use plugins**
+see the local mic prompt. It grants no moderation rights. Sharkord checks
+push-to-talk, voice permissions and the user's click before opening the mic.
 
-## ⚠️ About the right-click
+## Compatibility
 
-**The right-click menu is not an official plugin API.** Sharkord has no slot
-for context-menu items, so the plugin finds the voice row and the host's volume
-menu by their markup and places its items under the volume slider. Likewise,
-switching the mic back on presses the host's own mic button, because the SDK
-has no action for that.
-
-That works on Sharkord **v0.0.31**, but a Sharkord update that changes this
-markup can make the right-click items or the mic restore stop working. Nothing
-breaks when that happens: the volume menu stays as it is, and the **slash
-commands and popover icons**, which only use official SDK APIs, keep working.
-All of these assumptions live in [`src/client/dom.ts`](src/client/dom.ts).
+This version targets **Sharkord v0.0.35 (plugin SDK 3)**. The sidebar uses the
+native menu alongside Sharkord's volume controls. Only the call screen card
+still relies on the markup in [`src/client/dom.ts`](src/client/dom.ts).
 
 ## Install
 
@@ -74,20 +70,19 @@ Built from the official
 
 ```bash
 bun run setup   # clones the SDK and builder into .repos/ (not on npm yet)
+bun run check-types
+bun test
 bun run build   # dist/voice-mod/, copied to SHARKORD_PLUGINS_PATH if set
 bun run publish # GitHub release + PR to the plugin registry (GITHUB_TOKEN)
 ```
 
 ```
 src/server/index.ts   actions and slash commands (ctx.voice.disconnect / setServerMute)
-src/client/           components for the voice_user_row, voice_user_card and user_popover slots
+src/client/           native menu, call card, avatar popover and local mic prompt
 src/client/dom.ts     every assumption about Sharkord's markup
 src/i18n.ts           all user-facing strings, English and Portuguese
 src/types.ts          the contract shared by both halves
 ```
-
-`bun x tsc --noEmit` reports errors from the linked Sharkord repo; only the ones
-under `src/` are this plugin's.
 
 ---
 
@@ -102,8 +97,9 @@ canal de voz** e, embaixo do controle de volume do próprio Sharkord, aparecem:
   desmutar até um moderador tirar o mute. O áudio dela é cortado no servidor.
 - **📵 Desconectar da call**: ela sai do canal de voz e continua no servidor.
 
-Quando o moderador desmuta, o microfone da pessoa volta sozinho, se estava ligado
-antes do mute (sem isso, o Sharkord a deixa mutada).
+Quando o moderador tira o mute, o microfone continua desligado. Se estava
+ligado antes do mute nessa mesma call, a pessoa pode ligá-lo de novo pelo
+botão na notificação. Os controles normais funcionam mesmo sem a notificação.
 
 As mesmas ações também ficam no cartão da pessoa na tela da call (clique-direito),
 como ícones no popover do avatar e como comandos de barra (tabela acima). Basta
@@ -113,30 +109,25 @@ para os demais.
 
 ### Permissões
 
-Tudo exige **Mover membros** (`MOVE_MEMBERS`), a mesma permissão que o Sharkord
-usa para arrastar pessoas entre canais de voz. O servidor confere em toda ação e
-comando; quem não tem nem vê os itens.
+Os moderadores precisam de **Usar plugins** (`USE_PLUGINS`) e **Mover membros**
+(`MOVE_MEMBERS`). O servidor verifica as permissões em cada ação e comando.
+Ninguém consegue desconectar ou mutar a si mesmo pelo plugin.
 
-Os itens do menu são componentes de interface do plugin. Depois de ativar o
-plugin, abra a aba **Permissões** dele e ligue os três componentes (linha do
-usuário na voz, cartão do usuário na voz, popover do usuário) para os cargos que
-vão moderar a voz.
+Depois de atualizar para o SDK v3, ative o plugin e confira a aba **Permissões**.
+Libere o **menu de contexto do participante de voz**, o **cartão do usuário na
+voz** e o **popover do usuário** para os cargos de moderação. Na barra lateral,
+o menu nativo substitui o antigo componente de linha do usuário.
 
-Ninguém consegue desconectar ou mutar a si mesmo por ele.
+O componente opcional **Background** mostra a notificação do microfone a
+participantes com **Usar plugins**. Ele não dá poderes de moderação. O Sharkord
+verifica o modo aperte para falar, as permissões de voz e o clique da pessoa
+antes de ligar o microfone.
 
-### ⚠️ Sobre o clique-direito
+### Compatibilidade
 
-**O menu do clique-direito não é uma API oficial de plugins.** O Sharkord não
-tem um slot para itens de menu de contexto, então o plugin encontra a linha da
-pessoa e o menu de volume pela estrutura da página e coloca os itens embaixo do
-volume. Do mesmo jeito, religar o microfone aperta o próprio botão de microfone
-do app, porque o SDK não tem uma ação para isso.
-
-Funciona no Sharkord **v0.0.31**, mas uma atualização que mude essa estrutura
-pode fazer os itens do clique-direito ou a volta do microfone pararem de
-funcionar. Nada quebra se isso acontecer: o menu de volume continua igual, e os
-**comandos de barra e os ícones do popover**, que só usam APIs oficiais do SDK,
-continuam funcionando. Todas essas suposições ficam em
+Esta versão usa o **Sharkord v0.0.35 (SDK de plugins 3)**. O menu nativo da
+barra lateral mantém os controles de volume do Sharkord. Só o cartão na tela
+da call ainda depende da estrutura da página em
 [`src/client/dom.ts`](src/client/dom.ts).
 
 ### Instalação
