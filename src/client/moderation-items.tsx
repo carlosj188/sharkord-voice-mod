@@ -2,12 +2,13 @@ import { memo, useEffect, useState, type MouseEvent } from "react";
 import type { TVoiceTarget } from "../types";
 import { callAction, errorText } from "./call-action";
 import { menuItemClass } from "./dom";
-import { msg } from "./lang";
+import { useMessages } from "./lang";
 
 type TProps = { userId: number; channelId?: number; onDone: () => void };
 
 /** Mute/Unmute and Disconnect, as menu items under a separator */
 const ModerationItems = memo(({ userId, channelId, onDone }: TProps) => {
+  const msg = useMessages();
   // undefined while loading, null when the user is not in a call
   const [target, setTarget] = useState<TVoiceTarget | null>();
   const [busy, setBusy] = useState(false);

@@ -1,7 +1,7 @@
 import { useStoreSelector } from "@sharkord/plugin-sdk/client";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { closeNativeMenu, findCard, findRow, waitForNativeMenu } from "./dom";
+import { findCard } from "./dom";
 import { ModerationItems } from "./moderation-items";
 
 type TProps = { channelId: number; userId: number };
@@ -53,76 +53,33 @@ const FloatingMenu = ({
   );
 };
 
-/**
- * Rendered in VOICE_USER_ROW and VOICE_USER_CARD. There is no context-menu
- * slot, so it walks up from its own (hidden) element to the row or card and
- * listens for right-clicks there.
- */
+// The sidebar uses the SDK context menu. Only cards need a floating menu.
 const VoiceUserMenu = memo(({ channelId, userId }: TProps) => {
   const ownUserId = useStoreSelector((state) => state.ownUserId);
   const anchor = useRef<HTMLSpanElement>(null);
-  const [nativeMenu, setNativeMenu] = useState<HTMLElement | null>(null);
   const [floating, setFloating] = useState<TPoint | null>(null);
   const isSelf = userId === ownUserId;
 
   useEffect(() => {
     if (isSelf) return;
 
-    const row = findRow(anchor.current);
-    const card = row ? null : findCard(anchor.current);
-    const target = row ?? card;
-    if (!target) return;
+    const card = findCard(anchor.current);
+    if (!card) return;
 
     const onContextMenu = (e: MouseEvent) => {
-      if (row) {
-        // never cancel this event: the host's volume menu opens from it. We
-        // wait for that menu and add our items under the volume slider.
-        waitForNativeMenu(setNativeMenu);
-        return;
-      }
-
       e.preventDefault();
       e.stopPropagation();
       setFloating({ x: e.clientX, y: e.clientY });
     };
 
-    target.addEventListener("contextmenu", onContextMenu);
-    return () => target.removeEventListener("contextmenu", onContextMenu);
+    card.addEventListener("contextmenu", onContextMenu);
+    return () => card.removeEventListener("contextmenu", onContextMenu);
   }, [isSelf]);
-
-  // the host menu leaves the DOM when it closes: let go of the portal
-  useEffect(() => {
-    if (!nativeMenu) return;
-
-    const observer = new MutationObserver(() => {
-      if (!nativeMenu.isConnected || nativeMenu.getAttribute("data-state") !== "open") {
-        setNativeMenu(null);
-      }
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-state"],
-    });
-    return () => observer.disconnect();
-  }, [nativeMenu]);
 
   const closeFloating = useCallback(() => setFloating(null), []);
 
   return (
     <span ref={anchor} style={{ display: "none" }}>
-      {!isSelf &&
-        nativeMenu &&
-        createPortal(
-          <ModerationItems
-            userId={userId}
-            channelId={channelId}
-            onDone={() => closeNativeMenu(nativeMenu)}
-          />,
-          nativeMenu,
-        )}
       {!isSelf && floating && (
         <FloatingMenu
           {...floating}
